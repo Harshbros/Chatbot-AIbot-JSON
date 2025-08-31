@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Chatbot</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f9; margin: 0; padding: 0; }
+        #chatbox { width: 500px; margin: 50px auto; background: #fff; border-radius: 10px; 
+                   box-shadow: 0 0 10px rgba(0,0,0,0.2); padding: 20px; }
+        #messages { height: 400px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; 
+                    margin-bottom: 10px; border-radius: 5px; background: #fafafa; }
+        .msg { margin: 5px 0; padding: 8px 12px; border-radius: 10px; max-width: 80%; }
+        .user { background: #d1e7ff; text-align: right; margin-left: auto; }
+        .bot { background: #e2ffe1; text-align: left; margin-right: auto; }
+        #inputArea { display: flex; }
+        #message { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
+        button { padding: 10px 20px; margin-left: 10px; border: none; background: #007bff; 
+                 color: white; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <div id="chatbox">
+        <div id="messages"></div>
+        <div id="inputArea">
+            <input type="text" id="message" placeholder="Type your message...">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        async function sendMessage() {
+            const input = document.getElementById("message");
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            appendMessage("user", msg);
+            input.value = "";
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: msg })
+                });
+
+                if (!response.ok) {
+                    appendMessage("bot", "⚠️ Server error.");
+                    return;
+                }
+
+                const data = await response.json();
+                console.log("Response from Flask:", data); // Debugging
+                appendMessage("bot", data.reply || "🤖 No reply.");
+            } catch (error) {
+                console.error("Fetch error:", error);
+                appendMessage("bot", "⚠️ Could not connect to server.");
+            }
+        }
+
+        function appendMessage(sender, text) {
+            const messagesDiv = document.getElementById("messages");
+            const msgDiv = document.createElement("div");
+            msgDiv.classList.add("msg", sender);
+            msgDiv.innerText = text;
+            messagesDiv.appendChild(msgDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight; // auto-scroll
+        }
+
+        // Optional: allow pressing Enter to send
+        document.getElementById("message").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") sendMessage();
+        });
+    </script>
+</body>
+</html>
